@@ -1,0 +1,39 @@
+# Dialogue Manifest for PROJECT_TITLE
+# Optional file - define character voices and dialogue lines
+
+characters:
+  - name: "Player"
+    role: "protagonist"
+    voice_hint: "determined, focused"
+    accent: "neutral"
+    tempo: "moderate"
+    donts:
+      - "no swearing"
+      - "no pop culture references"
+
+barks:
+  - id: bark_effort_01
+    character: "Player"
+    context: "physical exertion"
+    line: "TODO"
+
+  - id: bark_success_01
+    character: "Player"
+    context: "completing objective"
+    line: "TODO"
+
+  - id: bark_danger_01
+    character: "Player"
+    context: "near fail state"
+    line: "TODO"
+
+scene_lines:
+  - id: scene_intro_01
+    character: "Player"
+    context: "slice start"
+    line: "TODO"
+
+  - id: scene_complete_01
+    character: "Player"
+    context: "slice end success"
+    line: "TODO"

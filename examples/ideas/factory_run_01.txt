@@ -1,0 +1,53 @@
+TITLE: Factory Run 01 — Neon Rooftop Courier
+GENRE: Parkour Stealth
+PLAYER: A freelance rooftop courier who moves packages between neon districts without getting tagged by drone patrols.
+SETTING: A dense neon city block at night: rooftops, skybridges, vents, billboard catwalks, maintenance ladders.
+FANTASY: Threading a high-risk route by pure skill and nerve—outsmarting patrols, taking the smart line, landing clean.
+
+CORE LOOP (one sentence):
+Scout patrol signals → choose a route line → run/jump/climb under pressure → survive a scan/checkpoint moment → deliver the package → reset with new patrol pattern.
+
+ACTIONS (3–6):
+- Read patrol cues (drone cones, spotlight sweeps, audio pings)
+- Pick route (high/exposed fast line vs low/covered slow line)
+- Parkour traversal (sprint, jump, mantle, slide)
+- Hide / wait / reroute (duck behind AC units, drop under ledges)
+- Use 1 gadget (single-use smoke puff OR signal jammer; choose one)
+- Deliver at dropbox (tap/hold interaction) and exfil to safe zone
+
+PRESSURES (pick 3 max):
+- Alarm Level: triggered by entering spotlight cones or loud landings; mitigated by slow landings, cover, waiting; failure cost = drones tighten routes / scan frequency increases.
+- Time Window: triggered by short delivery deadline; mitigated by choosing faster lines and clean movement; failure cost = receiver leaves and you lose the run.
+- Stamina / Grip: triggered by long climbs and repeated mantles; mitigated by choosing rest points and shorter climbs; failure cost = slower movement + riskier jumps.
+
+SCRIPTED TEST (Approach → Pressure → Choice → Cost):
+Approach: You reach a skybridge connecting two towers—it's the straightest line to the drop.
+Pressure: A drone performs a slow scan pass across the bridge with a spotlight sweep.
+Choice: (A) Sprint the bridge now, (B) wait in cover for the sweep to pass, (C) drop to a lower catwalk and take the long way.
+Cost: (A) fast but likely Alarm spike if mistimed, (B) safe but eats Time, (C) safe-ish but drains Stamina and adds an extra climb later.
+
+FIRST RUN PATH (3–8 min):
+Node A: Safehouse Rooftop (start) — tutorial: read drone cones and do a basic jump/mantle.
+Node B: Vent Yard — choice point: high line ladder vs low line duct crawl.
+Node C: Skybridge Checkpoint — scripted test (spotlight scan).
+Node D: Neon Sign Dropbox — deliver interaction + exfil marker appears.
+
+Routes (2):
+- Route 1 (High Line): traversal style = fast sprint + long jumps; choke/sightline = exposed skybridge with clear lines; pressure cue = drone spotlight sweep + loud landing risk.
+- Route 2 (Low Line): traversal style = duct crawl + short hops + climb; choke/sightline = tight catwalk with one ladder exit; pressure cue = stamina drain + time loss, but less spotlight exposure.
+
+WIN CONDITION (slice):
+Deliver the package at Node D with Alarm below “Lockdown” and within the time window.
+
+FAIL CONDITION (slice):
+Lockdown triggers (Alarm max) OR time window expires before delivery.
+
+EMOTION TARGET:
+Pressure + decision weight (every choice trades speed vs safety).
+
+OUT OF SCOPE (explicit):
+- open world
+- economy/currency
+- crafting
+- multiplayer
+- skill trees

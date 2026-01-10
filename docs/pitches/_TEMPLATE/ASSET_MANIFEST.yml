@@ -1,0 +1,31 @@
+# Asset Manifest for PROJECT_TITLE
+# Optional file - define visual assets needed for the pitch pack
+
+images:
+  locations:
+    - id: loc_01
+      purpose: "Establishing shot of starting area"
+      prompt_hint: "TODO"
+      must_include: []
+      must_avoid: []
+
+  characters:
+    - id: char_player
+      purpose: "Player character reference"
+      prompt_hint: "TODO"
+      must_include: []
+      must_avoid: []
+
+  ui:
+    - id: ui_hud
+      purpose: "HUD mockup showing pressure and progress meters"
+      prompt_hint: "TODO"
+      must_include: []
+      must_avoid: []
+
+props:
+  - id: prop_01
+    purpose: "Key interactable object"
+    prompt_hint: "TODO"
+    must_include: []
+    must_avoid: []
