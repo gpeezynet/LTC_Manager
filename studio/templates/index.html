@@ -13,6 +13,32 @@
     </header>
 
     <main>
+        {% if error %}
+        <div class="error-banner">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <section class="create-pack">
+            <h2>Create New Pack</h2>
+            <form action="/create-pack" method="POST" class="create-form">
+                <div class="form-group">
+                    <label for="codename">Codename</label>
+                    <input type="text" id="codename" name="codename"
+                           pattern="[a-z][a-z0-9_]*"
+                           placeholder="my_game_01"
+                           title="Lowercase letters, numbers, and underscores. Must start with a letter."
+                           required>
+                </div>
+                <div class="form-group">
+                    <label for="title">Title (optional)</label>
+                    <input type="text" id="title" name="title"
+                           placeholder="My Awesome Game">
+                </div>
+                <button type="submit" class="btn btn-primary">Create Pack</button>
+            </form>
+        </section>
+
         <section class="pack-list">
             <h2>Pitch Packs</h2>
 
@@ -21,6 +47,7 @@
                 <thead>
                     <tr>
                         <th>Pack</th>
+                        <th>Score</th>
                         <th>Status</th>
                         <th>Issues</th>
                     </tr>
@@ -30,6 +57,15 @@
                     <tr class="status-{{ pack.status }}">
                         <td>
                             <a href="/pack/{{ pack.codename }}">{{ pack.codename }}</a>
+                        </td>
+                        <td class="score">
+                            {% if pack.score is not none %}
+                                <span class="score-badge {% if pack.score >= 90 %}gold{% elif pack.score >= 70 %}pass{% else %}fail{% endif %}">
+                                    {{ pack.score }}/100
+                                </span>
+                            {% else %}
+                                <span class="score-badge none">&mdash;</span>
+                            {% endif %}
                         </td>
                         <td class="status">
                             {% if pack.status == 'valid' %}

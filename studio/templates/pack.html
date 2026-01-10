@@ -26,10 +26,25 @@
                 {% else %}
                     <span class="status-icon errors">&#x274C;</span> Pack has errors
                 {% endif %}
+
+                {% if score is not none %}
+                    <span class="score-badge {% if score >= 90 %}gold{% elif score >= 70 %}pass{% else %}fail{% endif %}">
+                        Score: {{ score }}/100
+                    </span>
+                {% endif %}
             </div>
 
             <div class="actions">
-                <button onclick="runValidation()" class="btn btn-primary">Re-validate</button>
+                <button onclick="runValidation()" class="btn btn-primary" id="btn-validate">Re-validate</button>
+                <button onclick="runScore()" class="btn btn-secondary" id="btn-score">Score</button>
+                <button onclick="runRender()" class="btn btn-secondary" id="btn-render">Render HTML</button>
+                <button onclick="runExportNotebookLM()" class="btn btn-secondary" id="btn-export">Export NotebookLM</button>
+            </div>
+
+            <div id="tool-output" class="tool-output hidden">
+                <h4>Output</h4>
+                <pre id="tool-output-content"></pre>
+                <div id="tool-output-links" class="output-links"></div>
             </div>
 
             <h3>Required Files</h3>
@@ -151,9 +166,35 @@
     </footer>
 
     <script>
+        const codename = "{{ codename }}";
+        const toolOutput = document.getElementById('tool-output');
+        const toolOutputContent = document.getElementById('tool-output-content');
+        const toolOutputLinks = document.getElementById('tool-output-links');
+
+        function showOutput(text, links = []) {
+            toolOutputContent.textContent = text;
+            toolOutputLinks.innerHTML = '';
+
+            if (links.length > 0) {
+                links.forEach(link => {
+                    const a = document.createElement('a');
+                    a.href = '/' + link.path;
+                    a.target = '_blank';
+                    a.className = 'output-link';
+                    a.textContent = link.path.split('/').pop();
+                    toolOutputLinks.appendChild(a);
+                });
+            }
+
+            toolOutput.classList.remove('hidden');
+        }
+
+        function hideOutput() {
+            toolOutput.classList.add('hidden');
+        }
+
         async function runValidation() {
-            const codename = "{{ codename }}";
-            const btn = document.querySelector('.btn-primary');
+            const btn = document.getElementById('btn-validate');
             btn.disabled = true;
             btn.textContent = 'Validating...';
 
@@ -162,7 +203,6 @@
                     method: 'POST'
                 });
                 if (response.ok) {
-                    // Reload page to show new results
                     window.location.reload();
                 } else {
                     alert('Validation failed: ' + response.statusText);
@@ -172,6 +212,75 @@
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Re-validate';
+            }
+        }
+
+        async function runScore() {
+            const btn = document.getElementById('btn-score');
+            btn.disabled = true;
+            btn.textContent = 'Scoring...';
+
+            try {
+                const response = await fetch(`/api/packs/${codename}/score`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                let output = data.raw.stdout || data.raw.stderr || 'No output';
+                if (data.score !== null) {
+                    output = `Score: ${data.score}/100\n\n${output}`;
+                }
+                showOutput(output);
+
+                // Reload to update score in header
+                setTimeout(() => window.location.reload(), 1000);
+            } catch (error) {
+                showOutput('Score error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Score';
+            }
+        }
+
+        async function runRender() {
+            const btn = document.getElementById('btn-render');
+            btn.disabled = true;
+            btn.textContent = 'Rendering...';
+
+            try {
+                const response = await fetch(`/api/packs/${codename}/render`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                let output = data.raw.stdout || data.raw.stderr || 'No output';
+                showOutput(output, data.outputs || []);
+            } catch (error) {
+                showOutput('Render error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Render HTML';
+            }
+        }
+
+        async function runExportNotebookLM() {
+            const btn = document.getElementById('btn-export');
+            btn.disabled = true;
+            btn.textContent = 'Exporting...';
+
+            try {
+                const response = await fetch(`/api/packs/${codename}/export_notebooklm`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                let output = data.raw.stdout || data.raw.stderr || 'No output';
+                showOutput(output, data.outputs || []);
+            } catch (error) {
+                showOutput('Export error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Export NotebookLM';
             }
         }
     </script>

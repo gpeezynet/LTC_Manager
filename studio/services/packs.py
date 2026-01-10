@@ -256,3 +256,101 @@ def write_file(codename: str, filename: str, content: str) -> None:
     """
     file_path = safe_resolve_file(codename, filename)
     file_path.write_text(content, encoding="utf-8")
+
+
+class PackExistsError(Exception):
+    """Raised when trying to create a pack that already exists."""
+    pass
+
+
+class InvalidCodenameError(Exception):
+    """Raised when a codename doesn't meet creation requirements."""
+    pass
+
+
+def is_valid_new_codename(codename: str) -> bool:
+    """
+    Check if a codename is valid for creating a new pack.
+
+    Stricter than is_safe_codename - only allows lowercase letters,
+    numbers, and underscores.
+
+    Args:
+        codename: The pack codename to validate
+
+    Returns:
+        True if valid for creation, False otherwise
+    """
+    if not codename:
+        return False
+
+    # Must be lowercase letters, numbers, and underscores only
+    if not re.match(r"^[a-z0-9_]+$", codename):
+        return False
+
+    # Must start with a letter
+    if not codename[0].isalpha():
+        return False
+
+    # Reasonable length limits
+    if len(codename) < 2 or len(codename) > 50:
+        return False
+
+    return True
+
+
+def get_template_dir() -> Path:
+    """Get the path to the template directory."""
+    return get_pitches_dir() / "_TEMPLATE"
+
+
+def create_pack(codename: str, title: Optional[str] = None) -> Path:
+    """
+    Create a new pack by copying from the template.
+
+    Args:
+        codename: The codename for the new pack (lowercase, numbers, underscores)
+        title: Optional title to replace PROJECT_TITLE placeholder
+
+    Returns:
+        Path to the created pack directory
+
+    Raises:
+        InvalidCodenameError: If codename doesn't meet requirements
+        PackExistsError: If a pack with this codename already exists
+    """
+    if not is_valid_new_codename(codename):
+        raise InvalidCodenameError(
+            f"Invalid codename: {codename}. "
+            "Must be lowercase letters, numbers, and underscores only, "
+            "start with a letter, and be 2-50 characters."
+        )
+
+    pitches_dir = get_pitches_dir()
+    template_dir = get_template_dir()
+    new_pack_dir = pitches_dir / codename
+
+    # Check if pack already exists
+    if new_pack_dir.exists():
+        raise PackExistsError(f"Pack already exists: {codename}")
+
+    # Check template exists
+    if not template_dir.is_dir():
+        raise FileNotFoundError(f"Template directory not found: {template_dir}")
+
+    # Create the new pack directory
+    new_pack_dir.mkdir(parents=True, exist_ok=False)
+
+    # Copy all files from template
+    for template_file in template_dir.iterdir():
+        if template_file.is_file():
+            content = template_file.read_text(encoding="utf-8")
+
+            # Replace PROJECT_TITLE with title if provided
+            if title and template_file.name == "PITCH_ONE_PAGER.md":
+                content = content.replace("PROJECT_TITLE", title)
+
+            dest_file = new_pack_dir / template_file.name
+            dest_file.write_text(content, encoding="utf-8")
+
+    return new_pack_dir
