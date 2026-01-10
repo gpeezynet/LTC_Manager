@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit {{ filename }} - SliceFoundry Studio</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>SliceFoundry Studio</h1>
+        <nav>
+            <a href="/pack/{{ codename }}">&larr; Back to {{ codename }}</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="editor">
+            <h2>{{ filename }}</h2>
+            <p class="editor-path">{{ codename }} / {{ filename }}</p>
+
+            <form id="editor-form">
+                <textarea id="content" name="content" rows="30" spellcheck="false">{{ content }}</textarea>
+
+                <div class="editor-actions">
+                    <button type="submit" class="btn btn-primary">Save</button>
+                    <button type="button" class="btn btn-secondary" onclick="window.location.href='/pack/{{ codename }}'">Cancel</button>
+                    <span id="save-status" class="save-status"></span>
+                </div>
+            </form>
+        </section>
+    </main>
+
+    <footer>
+        <p>SliceFoundry Studio - Local Development Only</p>
+    </footer>
+
+    <script>
+        const form = document.getElementById('editor-form');
+        const textarea = document.getElementById('content');
+        const statusEl = document.getElementById('save-status');
+        const codename = "{{ codename }}";
+        const filename = "{{ filename }}";
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const content = textarea.value;
+
+            statusEl.textContent = 'Saving...';
+            statusEl.className = 'save-status saving';
+
+            try {
+                const response = await fetch(`/api/packs/${codename}/file/${filename}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ content }),
+                });
+
+                if (response.ok) {
+                    statusEl.textContent = 'Saved!';
+                    statusEl.className = 'save-status success';
+                    setTimeout(() => {
+                        statusEl.textContent = '';
+                    }, 2000);
+                } else {
+                    const error = await response.json();
+                    statusEl.textContent = 'Error: ' + (error.detail || 'Save failed');
+                    statusEl.className = 'save-status error';
+                }
+            } catch (error) {
+                statusEl.textContent = 'Error: ' + error.message;
+                statusEl.className = 'save-status error';
+            }
+        });
+
+        // Keyboard shortcut: Ctrl+S / Cmd+S to save
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+                e.preventDefault();
+                form.dispatchEvent(new Event('submit'));
+            }
+        });
+    </script>
+</body>
+</html>

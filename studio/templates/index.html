@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SliceFoundry Studio</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>SliceFoundry Studio</h1>
+        <p>Pitch Pack Management</p>
+    </header>
+
+    <main>
+        <section class="pack-list">
+            <h2>Pitch Packs</h2>
+
+            {% if packs %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pack</th>
+                        <th>Status</th>
+                        <th>Issues</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pack in packs %}
+                    <tr class="status-{{ pack.status }}">
+                        <td>
+                            <a href="/pack/{{ pack.codename }}">{{ pack.codename }}</a>
+                        </td>
+                        <td class="status">
+                            {% if pack.status == 'valid' %}
+                                <span class="status-icon valid">&#x2705;</span> Valid
+                            {% elif pack.status == 'warnings' %}
+                                <span class="status-icon warnings">&#x26A0;</span> Warnings
+                            {% else %}
+                                <span class="status-icon errors">&#x274C;</span> Errors
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if pack.error_count > 0 %}
+                                <span class="error-count">{{ pack.error_count }} error(s)</span>
+                            {% endif %}
+                            {% if pack.warning_count > 0 %}
+                                <span class="warning-count">{{ pack.warning_count }} warning(s)</span>
+                            {% endif %}
+                            {% if pack.error_count == 0 and pack.warning_count == 0 %}
+                                <span class="no-issues">No issues</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p class="empty-state">No pitch packs found in docs/pitches/</p>
+            {% endif %}
+        </section>
+    </main>
+
+    <footer>
+        <p>SliceFoundry Studio - Local Development Only</p>
+    </footer>
+</body>
+</html>

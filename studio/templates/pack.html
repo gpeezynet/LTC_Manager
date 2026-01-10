@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ codename }} - SliceFoundry Studio</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <header>
+        <h1>SliceFoundry Studio</h1>
+        <nav>
+            <a href="/">&larr; Back to Packs</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="pack-detail">
+            <h2>{{ codename }}</h2>
+
+            <div class="status-summary status-{{ status }}">
+                {% if status == 'valid' %}
+                    <span class="status-icon valid">&#x2705;</span> Pack is valid
+                {% elif status == 'warnings' %}
+                    <span class="status-icon warnings">&#x26A0;</span> Pack has warnings
+                {% else %}
+                    <span class="status-icon errors">&#x274C;</span> Pack has errors
+                {% endif %}
+            </div>
+
+            <div class="actions">
+                <button onclick="runValidation()" class="btn btn-primary">Re-validate</button>
+            </div>
+
+            <h3>Required Files</h3>
+            <ul class="file-list">
+                {% for file in files.required %}
+                <li class="{% if file.exists %}exists{% else %}missing{% endif %}">
+                    {% if file.exists %}
+                        <span class="file-status">&#x2705;</span>
+                        <a href="/pack/{{ codename }}/edit/{{ file.name }}">{{ file.name }}</a>
+                    {% else %}
+                        <span class="file-status">&#x274C;</span>
+                        <span class="missing-file">{{ file.name }}</span>
+                        <span class="missing-label">(missing)</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+            <h3>Optional Files</h3>
+            <ul class="file-list">
+                {% for file in files.optional %}
+                <li class="{% if file.exists %}exists{% else %}missing{% endif %}">
+                    {% if file.exists %}
+                        <span class="file-status">&#x2705;</span>
+                        <a href="/pack/{{ codename }}/edit/{{ file.name }}">{{ file.name }}</a>
+                    {% else %}
+                        <span class="file-status">&#x2796;</span>
+                        <a href="/pack/{{ codename }}/edit/{{ file.name }}" class="create-link">{{ file.name }}</a>
+                        <span class="optional-label">(create)</span>
+                    {% endif %}
+                </li>
+                {% endfor %}
+            </ul>
+
+            <h3>Validation Results</h3>
+            <div id="validation-results" class="validation-results">
+                {% if validation.errors %}
+                <div class="result-section errors">
+                    <h4>Errors</h4>
+                    <ul>
+                        {% for error in validation.errors %}
+                        <li>
+                            {% if error.type == 'missing_file' %}
+                                Missing required file: <code>{{ error.file }}</code>
+                            {% else %}
+                                {{ error.type }}: {{ error.message | default(error.file, true) }}
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if validation.warnings.todo %}
+                <div class="result-section warnings">
+                    <h4>TODO Markers</h4>
+                    <ul>
+                        {% for item in validation.warnings.todo %}
+                        <li>TODO found in <code>{{ item.file }}</code></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if validation.warnings.forbidden %}
+                <div class="result-section warnings">
+                    <h4>Forbidden Keywords</h4>
+                    <ul>
+                        {% for item in validation.warnings.forbidden %}
+                        <li>Keyword "<code>{{ item.keyword }}</code>" found in <code>{{ item.file }}</code></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if validation.warnings.missing_section %}
+                <div class="result-section warnings">
+                    <h4>Missing Sections</h4>
+                    <ul>
+                        {% for item in validation.warnings.missing_section %}
+                        <li>Missing section "<code>{{ item.section }}</code>" in <code>{{ item.file }}</code></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if validation.warnings.missing_optional %}
+                <div class="result-section info">
+                    <h4>Missing Optional Files</h4>
+                    <ul>
+                        {% for item in validation.warnings.missing_optional %}
+                        <li>Optional file: <code>{{ item.file }}</code></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% if validation.warnings.other %}
+                <div class="result-section other">
+                    <h4>Other Warnings</h4>
+                    <ul>
+                        {% for item in validation.warnings.other %}
+                        <li><code>{{ item.line }}</code></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                {% set has_issues = validation.errors or validation.warnings.todo or validation.warnings.forbidden or validation.warnings.missing_section or validation.warnings.other %}
+                {% if not has_issues and not validation.warnings.missing_optional %}
+                <p class="no-issues">No issues found!</p>
+                {% endif %}
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>SliceFoundry Studio - Local Development Only</p>
+    </footer>
+
+    <script>
+        async function runValidation() {
+            const codename = "{{ codename }}";
+            const btn = document.querySelector('.btn-primary');
+            btn.disabled = true;
+            btn.textContent = 'Validating...';
+
+            try {
+                const response = await fetch(`/api/packs/${codename}/validate`, {
+                    method: 'POST'
+                });
+                if (response.ok) {
+                    // Reload page to show new results
+                    window.location.reload();
+                } else {
+                    alert('Validation failed: ' + response.statusText);
+                }
+            } catch (error) {
+                alert('Validation error: ' + error.message);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Re-validate';
+            }
+        }
+    </script>
+</body>
+</html>

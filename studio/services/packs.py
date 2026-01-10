@@ -1,0 +1,258 @@
+"""
+Pack discovery and safe file handling service.
+
+Provides functions to list packs, resolve file paths safely,
+and read/write pack files with path traversal protection.
+"""
+
+from pathlib import Path
+from typing import Optional
+import re
+
+# Required files that can be edited via the studio
+REQUIRED_FILES = [
+    "PITCH_ONE_PAGER.md",
+    "SLICE_SPEC.md",
+    "ACT1_LEVEL_GRAPH.md",
+    "PLAYTEST_SCRIPT.md",
+    "BUILD_TICKETS.md",
+]
+
+# Optional files that can also be edited
+OPTIONAL_FILES = [
+    "PRESENTATION_BRIEF.md",
+    "ASSET_MANIFEST.yml",
+    "DIALOGUE.yml",
+]
+
+# All allowed filenames
+ALLOWED_FILES = set(REQUIRED_FILES + OPTIONAL_FILES)
+
+
+class PathTraversalError(Exception):
+    """Raised when a path traversal attempt is detected."""
+    pass
+
+
+class InvalidFilenameError(Exception):
+    """Raised when an invalid filename is requested."""
+    pass
+
+
+class PackNotFoundError(Exception):
+    """Raised when a pack directory does not exist."""
+    pass
+
+
+def get_pitches_dir() -> Path:
+    """Get the absolute path to the pitches directory."""
+    # Navigate from this file's location to docs/pitches
+    studio_dir = Path(__file__).resolve().parent.parent
+    repo_root = studio_dir.parent
+    return repo_root / "docs" / "pitches"
+
+
+def is_safe_codename(codename: str) -> bool:
+    """
+    Check if a codename is safe (no path traversal attempts).
+
+    Args:
+        codename: The pack codename to validate
+
+    Returns:
+        True if safe, False otherwise
+    """
+    if not codename:
+        return False
+
+    # Block path separators
+    if "/" in codename or "\\" in codename:
+        return False
+
+    # Block parent directory traversal
+    if ".." in codename:
+        return False
+
+    # Block URL-encoded variants
+    if "%" in codename:
+        return False
+
+    # Block null bytes
+    if "\x00" in codename:
+        return False
+
+    # Must match a safe pattern (alphanumeric, underscore, hyphen)
+    if not re.match(r"^[a-zA-Z0-9_-]+$", codename):
+        return False
+
+    # Block template directory from editing
+    if codename == "_TEMPLATE":
+        return False
+
+    return True
+
+
+def is_safe_filename(filename: str) -> bool:
+    """
+    Check if a filename is in the allowed list.
+
+    Args:
+        filename: The filename to validate
+
+    Returns:
+        True if the filename is allowed, False otherwise
+    """
+    return filename in ALLOWED_FILES
+
+
+def safe_resolve_pack(codename: str) -> Path:
+    """
+    Safely resolve a pack directory path.
+
+    Args:
+        codename: The pack codename
+
+    Returns:
+        Absolute path to the pack directory
+
+    Raises:
+        PathTraversalError: If traversal attempt detected
+        PackNotFoundError: If the pack does not exist
+    """
+    if not is_safe_codename(codename):
+        raise PathTraversalError(f"Invalid codename: {codename}")
+
+    pitches_dir = get_pitches_dir()
+    pack_path = (pitches_dir / codename).resolve()
+
+    # Verify the resolved path is under pitches_dir
+    try:
+        pack_path.relative_to(pitches_dir)
+    except ValueError:
+        raise PathTraversalError(f"Path traversal detected for codename: {codename}")
+
+    if not pack_path.is_dir():
+        raise PackNotFoundError(f"Pack not found: {codename}")
+
+    return pack_path
+
+
+def safe_resolve_file(codename: str, filename: str) -> Path:
+    """
+    Safely resolve a file path within a pack.
+
+    Args:
+        codename: The pack codename
+        filename: The filename (must be in ALLOWED_FILES)
+
+    Returns:
+        Absolute path to the file
+
+    Raises:
+        PathTraversalError: If traversal attempt detected
+        InvalidFilenameError: If filename not in allowed list
+        PackNotFoundError: If the pack does not exist
+    """
+    if not is_safe_filename(filename):
+        raise InvalidFilenameError(f"Invalid filename: {filename}")
+
+    pack_path = safe_resolve_pack(codename)
+    file_path = (pack_path / filename).resolve()
+
+    # Double-check the resolved path is under pack_path
+    try:
+        file_path.relative_to(pack_path)
+    except ValueError:
+        raise PathTraversalError(f"Path traversal detected for file: {filename}")
+
+    return file_path
+
+
+def list_packs() -> list[dict]:
+    """
+    List all pitch packs in the pitches directory.
+
+    Returns:
+        List of dicts with 'codename' and 'path' keys
+    """
+    pitches_dir = get_pitches_dir()
+    packs = []
+
+    if not pitches_dir.is_dir():
+        return packs
+
+    for item in sorted(pitches_dir.iterdir()):
+        if item.is_dir() and not item.name.startswith("_"):
+            packs.append({
+                "codename": item.name,
+                "path": str(item),
+            })
+
+    return packs
+
+
+def list_pack_files(codename: str) -> dict:
+    """
+    List files in a pack, grouped by required/optional.
+
+    Args:
+        codename: The pack codename
+
+    Returns:
+        Dict with 'required' and 'optional' lists, each containing
+        dicts with 'name' and 'exists' keys
+    """
+    pack_path = safe_resolve_pack(codename)
+
+    required = []
+    for name in REQUIRED_FILES:
+        file_path = pack_path / name
+        required.append({
+            "name": name,
+            "exists": file_path.is_file(),
+        })
+
+    optional = []
+    for name in OPTIONAL_FILES:
+        file_path = pack_path / name
+        optional.append({
+            "name": name,
+            "exists": file_path.is_file(),
+        })
+
+    return {
+        "required": required,
+        "optional": optional,
+    }
+
+
+def read_file(codename: str, filename: str) -> Optional[str]:
+    """
+    Read a file from a pack.
+
+    Args:
+        codename: The pack codename
+        filename: The filename to read
+
+    Returns:
+        File content as string, or None if file doesn't exist
+    """
+    file_path = safe_resolve_file(codename, filename)
+
+    if not file_path.is_file():
+        return None
+
+    return file_path.read_text(encoding="utf-8")
+
+
+def write_file(codename: str, filename: str, content: str) -> None:
+    """
+    Write content to a file in a pack.
+
+    Args:
+        codename: The pack codename
+        filename: The filename to write
+        content: The content to write
+    """
+    file_path = safe_resolve_file(codename, filename)
+    file_path.write_text(content, encoding="utf-8")
