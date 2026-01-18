@@ -2,22 +2,41 @@
 
 A pitch-pack factory for game vertical slice prototypes. Generate, validate, score, and export game pitch documentation with quality gates.
 
+## Installation
+
+```bash
+# Install from source
+pip install -e .
+
+# Or install directly from GitHub
+pip install git+https://github.com/gpeezynet/SliceFoundry_Studio.git
+```
+
+After installation, the `slicefoundry` command is available:
+
+```bash
+slicefoundry --help
+```
+
 ## Quickstart
 
 ```bash
 # 1. Create a new pitch pack from template
-pwsh tools/new_pitch_pack.ps1 -Codename "my_game" -Title "My Game"
+slicefoundry new my_game --title "My Game"
 
 # 2. Fill in the generated files in docs/pitches/my_game/
 
 # 3. Validate your pack
-python tools/validate_pitch_pack.py docs/pitches/my_game
+slicefoundry validate docs/pitches/my_game
 
 # 4. Score your pack (fails below 70 by default)
-python tools/score_pitch_pack.py docs/pitches/my_game
+slicefoundry score docs/pitches/my_game
 
 # 5. Export for NotebookLM presentations
-python tools/export_notebooklm_bundle.py docs/pitches/my_game
+slicefoundry export docs/pitches/my_game
+
+# 6. Start the web UI for visual management
+slicefoundry serve
 ```
 
 ## What is a Pitch Pack?
@@ -66,7 +85,32 @@ Each pack is scored across 5 dimensions (0-20 points each):
 
 **Pass threshold:** 70/100 (configurable)
 
-## Tools
+## CLI Commands
+
+After installing with `pip install -e .`, use the `slicefoundry` command:
+
+| Command | Description |
+|---------|-------------|
+| `slicefoundry serve` | Start the web UI at http://127.0.0.1:8000 |
+| `slicefoundry validate <pack>` | Validate a pitch pack |
+| `slicefoundry score <pack>` | Score a pack (0-100) |
+| `slicefoundry render <pack>` | Render to HTML/PDF |
+| `slicefoundry export <pack>` | Export for NotebookLM |
+| `slicefoundry new <codename>` | Create a new pack from template |
+| `slicefoundry prompt <idea>` | Generate prompts from an idea file |
+| `slicefoundry test` | Run regression tests |
+
+### Web UI
+
+Start the SliceFoundry Studio web interface:
+
+```bash
+slicefoundry serve                    # Default: http://127.0.0.1:8000
+slicefoundry serve --port 3000        # Custom port
+slicefoundry serve --reload           # Auto-reload for development
+```
+
+## Tools (Direct Python)
 
 ### Generate Prompt Bundles
 
@@ -251,10 +295,15 @@ git add --renormalize .
 ## Requirements
 
 - Python 3.8+
-- PowerShell (for `new_pitch_pack.ps1`)
 - Optional: pandoc (for PDF export)
 
-No external Python packages required - all tools use standard library only.
+Install dependencies:
+
+```bash
+pip install -e .
+```
+
+This installs the `slicefoundry` command and all required packages (FastAPI, Uvicorn, Jinja2).
 
 ## License
 
