@@ -1,0 +1,59 @@
+# Task: Generate ACT1_LEVEL_GRAPH.md
+
+Based on the game idea and specifications, create a level design blueprint.
+
+## Game Idea
+{{ idea }}
+
+## Slice Specification Summary
+{{ slice_summary }}
+
+## Required Sections
+
+Generate a complete markdown document with these exact sections:
+
+### ## Locations (6-10)
+- List of 6-10 distinct locations
+- Each location MUST use the naming convention: L##_LocationName
+- Include a one-line description for each
+- Example:
+  - **L01_LighthouseDoor**: Starting point, sheltered from storm. Tutorial prompts appear here.
+  - **L02_CliffPath**: Exposed narrow path, moderate wind. First navigation challenge.
+  - **L03_Beacon1_Platform**: First beacon location, puzzle area.
+  - ...
+
+### ## Anchor Registry (minimum)
+- List key anchor points in the level
+- MUST include A_SPAWN_START and A_SLICE_END
+- Add other anchors for key interactions
+- Example:
+  - A_SPAWN_START: L01_LighthouseDoor (player spawn)
+  - A_BEACON_1: L03_Beacon1_Platform (first beacon puzzle)
+  - A_BEACON_2: L05_Beacon2_Platform (second beacon puzzle)
+  - A_BEACON_3: L08_Beacon3_Platform (final beacon puzzle)
+  - A_SLICE_END: L08_Beacon3_Platform (triggers victory) OR L01_LighthouseDoor (fail return)
+
+### ## Topology (Mermaid)
+- Valid Mermaid diagram showing location connections
+- Use graph TD (top-down) format
+- Show all paths between locations
+- Mark special connections (one-way, hazardous, etc.)
+- Example:
+```mermaid
+graph TD
+    L01_LighthouseDoor --> L02_CliffPath
+    L02_CliffPath --> L03_Beacon1_Platform
+    L02_CliffPath --> L04_LowerPath
+    L03_Beacon1_Platform --> L02_CliffPath
+    L04_LowerPath --> L05_Beacon2_Platform
+    L04_LowerPath -.->|flooded| L06_TidalCave
+    L05_Beacon2_Platform --> L07_RidgePath
+    L07_RidgePath --> L08_Beacon3_Platform
+```
+
+Notes:
+- Solid arrows (-->) = always traversable
+- Dashed arrows (-.->)= conditional/hazardous
+- Add labels for special conditions
+
+Generate the complete ACT1_LEVEL_GRAPH.md now. Ensure locations are coherent with the game's setting and the Mermaid diagram is valid.

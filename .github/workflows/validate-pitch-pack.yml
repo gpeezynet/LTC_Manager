@@ -1,0 +1,181 @@
+name: Validate Pitch Pack
+
+on:
+  pull_request:
+    paths:
+      - 'docs/pitches/**'
+      - 'packs/**'
+  push:
+    paths:
+      - 'docs/pitches/**'
+      - 'packs/**'
+  workflow_dispatch:
+    inputs:
+      pack_path:
+        description: 'Path to pitch pack directory'
+        required: true
+        default: 'docs/pitches/my_pack'
+      score_threshold:
+        description: 'Minimum passing score'
+        required: false
+        default: '70'
+
+jobs:
+  validate:
+    name: Validate and Score Pitch Pack
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for comparison
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install SliceFoundry
+        run: |
+          pip install -e .
+          pip install rich pydantic
+
+      - name: Detect changed packs
+        id: detect
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "packs=${{ github.event.inputs.pack_path }}" >> $GITHUB_OUTPUT
+          else
+            # Find changed pack directories
+            CHANGED=$(git diff --name-only ${{ github.event.before || 'HEAD~1' }} HEAD | \
+                      grep -E '^(docs/pitches|packs)/' | \
+                      cut -d'/' -f1-3 | \
+                      sort -u | \
+                      tr '\n' ' ')
+            echo "packs=$CHANGED" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Validate packs
+        id: validate
+        run: |
+          THRESHOLD="${{ github.event.inputs.score_threshold || '70' }}"
+          FAILED=0
+          RESULTS=""
+
+          for pack in ${{ steps.detect.outputs.packs }}; do
+            if [ -d "$pack" ]; then
+              echo "::group::Validating $pack"
+
+              # Run validation
+              slicefoundry validate "$pack" || true
+
+              # Run scoring with JSON output
+              SCORE_JSON=$(slicefoundry score "$pack" --json --threshold "$THRESHOLD" --no-history 2>/dev/null || echo '{"error": true}')
+
+              if echo "$SCORE_JSON" | grep -q '"error"'; then
+                echo "::error::Failed to score $pack"
+                FAILED=1
+              else
+                SCORE=$(echo "$SCORE_JSON" | jq -r '.total_score')
+                PASSED=$(echo "$SCORE_JSON" | jq -r '.passed')
+
+                if [ "$PASSED" = "false" ]; then
+                  echo "::error::$pack scored $SCORE (below threshold $THRESHOLD)"
+                  FAILED=1
+                else
+                  echo "::notice::$pack scored $SCORE (passed)"
+                fi
+
+                RESULTS="$RESULTS\n| $pack | $SCORE | $PASSED |"
+              fi
+
+              echo "::endgroup::"
+            fi
+          done
+
+          echo "failed=$FAILED" >> $GITHUB_OUTPUT
+          echo -e "results=$RESULTS" >> $GITHUB_OUTPUT
+
+      - name: Post PR comment
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const results = `${{ steps.validate.outputs.results }}`;
+            const threshold = '${{ github.event.inputs.score_threshold || '70' }}';
+            const failed = '${{ steps.validate.outputs.failed }}' === '1';
+
+            const status = failed ? '❌ Failed' : '✅ Passed';
+            const body = `## SliceFoundry Validation ${status}
+
+            | Pack | Score | Passed |
+            |------|-------|--------|
+            ${results}
+
+            Threshold: ${threshold}/100
+
+            ---
+            *Run \`slicefoundry score <pack>\` locally for detailed feedback.*
+            `;
+
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+
+      - name: Fail if validation failed
+        if: steps.validate.outputs.failed == '1'
+        run: exit 1
+
+  score-comparison:
+    name: Compare with Base Branch
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install SliceFoundry
+        run: pip install -e .
+
+      - name: Compare scores
+        run: |
+          echo "## Score Comparison" >> $GITHUB_STEP_SUMMARY
+
+          for pack in docs/pitches/*/; do
+            pack_name=$(basename "$pack")
+            if [ -d "base/$pack" ]; then
+              # Score both versions
+              PR_SCORE=$(slicefoundry score "$pack" --quiet --no-history 2>/dev/null || echo "N/A")
+              BASE_SCORE=$(cd base && slicefoundry score "$pack" --quiet --no-history 2>/dev/null || echo "N/A")
+
+              if [ "$PR_SCORE" != "N/A" ] && [ "$BASE_SCORE" != "N/A" ]; then
+                DELTA=$((PR_SCORE - BASE_SCORE))
+                if [ $DELTA -gt 0 ]; then
+                  INDICATOR="📈 +$DELTA"
+                elif [ $DELTA -lt 0 ]; then
+                  INDICATOR="📉 $DELTA"
+                else
+                  INDICATOR="➡️ 0"
+                fi
+                echo "| $pack_name | $BASE_SCORE | $PR_SCORE | $INDICATOR |" >> $GITHUB_STEP_SUMMARY
+              fi
+            fi
+          done

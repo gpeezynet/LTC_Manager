@@ -1,0 +1,92 @@
+# Task: Generate BUILD_TICKETS.md
+
+Based on the game specifications, create implementation tickets.
+
+## Game Idea
+{{ idea }}
+
+## Slice Specification Summary
+{{ slice_summary }}
+
+## Level Graph Summary
+{{ level_summary }}
+
+## Required Sections
+
+Generate a complete markdown document with exactly these 5 ticket phases:
+
+### ## T01 - Slice Skeleton
+Purpose: Basic traversable level with placeholder art
+
+**Tasks:**
+- List 3-5 specific implementation tasks
+- Focus on: level geometry, player movement, camera
+
+**DoD** (Definition of Done)
+- Must have at least 2 bullet points
+- Each point must be testable
+- Example:
+  - Player can traverse from L01 to L08 without falling through geometry
+  - All location transitions work correctly
+  - Basic placeholder art blocks out each location
+
+### ## T02 - Interactions (3-5 max)
+Purpose: Core interactive elements (NOT combat, NOT complex systems)
+
+**Tasks:**
+- List the 3-5 interactions to implement
+- Keep it minimal! No more than 5 interactions for the whole slice
+- Example: door opening, object pickup, simple puzzle
+
+**DoD**
+- At least 2 bullet points
+- Example:
+  - Each beacon has a repair interaction that triggers repair puzzle
+  - Rope grab points work on cliff paths
+  - All interactions have placeholder audio/visual feedback
+
+### ## T03 - Pressure System (one meter)
+Purpose: Implement the single pressure mechanic
+
+**Tasks:**
+- Implement the ONE pressure system from SLICE_SPEC.md
+- Include UI display, state changes, player impact
+- NO multiple pressure systems
+
+**DoD**
+- At least 2 bullet points
+- Example:
+  - Storm timer displays correctly and counts down
+  - Storm intensity increases at 4-minute intervals
+  - Player receives clear feedback when timer is low
+
+### ## T04 - Progress Metric (one meter)
+Purpose: Implement the single progress indicator
+
+**Tasks:**
+- Implement the ONE progress metric from SLICE_SPEC.md
+- Include UI display, state persistence, completion detection
+
+**DoD**
+- At least 2 bullet points
+- Example:
+  - Beacon counter (0/3) displays and updates correctly
+  - Completed beacons visually light up on horizon
+  - Victory condition triggers when all beacons complete
+
+### ## T05 - Playtest Support
+Purpose: Debug tools and HUD for playtest sessions
+
+**Tasks:**
+- Debug menu/cheats for testers
+- Data collection for feedback
+- Bug reporting mechanism
+
+**DoD**
+- At least 2 bullet points
+- Example:
+  - Debug menu allows: skip to any location, reset timer, complete beacon
+  - Playtest HUD shows: FPS, player position, current objective
+  - Screenshot/feedback button captures game state
+
+Generate the complete BUILD_TICKETS.md now. Each ticket MUST have a **DoD** section with at least 2 testable bullet points.

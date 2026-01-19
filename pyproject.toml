@@ -35,12 +35,30 @@ dependencies = [
     "uvicorn[standard]>=0.22.0",
     "jinja2>=3.0.0",
     "python-multipart>=0.0.6",
+    "pydantic>=2.0.0",
+    "rich>=13.0.0",
+    "tomli>=2.0.0;python_version<'3.11'",
 ]
 
 [project.optional-dependencies]
+llm = [
+    "anthropic>=0.18.0",
+    "openai>=1.0.0",
+    "tiktoken>=0.5.0",
+]
+deck = [
+    "python-pptx>=0.6.21",
+]
+watch = [
+    "watchdog>=3.0.0",
+]
+all = [
+    "slicefoundry[llm,deck,watch]",
+]
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
+    "pytest-recording>=0.12.0",
 ]
 
 [project.urls]

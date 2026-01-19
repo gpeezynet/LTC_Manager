@@ -2,14 +2,28 @@
 
 A pitch-pack factory for game vertical slice prototypes. Generate, validate, score, and export game pitch documentation with quality gates.
 
+**Version 2.0** adds LLM-powered drafting, granular line-level feedback, PPTX exports, and CI/CD integration.
+
 ## Installation
 
 ```bash
-# Install from source
+# Install from source (core features)
 pip install -e .
 
+# Install with LLM support (draft/review commands)
+pip install -e ".[llm]"
+
+# Install with PPTX deck export
+pip install -e ".[deck]"
+
+# Install with watch mode
+pip install -e ".[watch]"
+
+# Install everything
+pip install -e ".[all]"
+
 # Or install directly from GitHub
-pip install git+https://github.com/gpeezynet/SliceFoundry_Studio.git
+pip install "git+https://github.com/gpeezynet/SliceFoundry_Studio.git[all]"
 ```
 
 After installation, the `slicefoundry` command is available:
@@ -29,7 +43,7 @@ slicefoundry new my_game --title "My Game"
 # 3. Validate your pack
 slicefoundry validate docs/pitches/my_game
 
-# 4. Score your pack (fails below 70 by default)
+# 4. Score your pack with detailed feedback
 slicefoundry score docs/pitches/my_game
 
 # 5. Export for NotebookLM presentations
@@ -39,9 +53,140 @@ slicefoundry export docs/pitches/my_game
 slicefoundry serve
 ```
 
+## New in v2.0
+
+### LLM-Powered Pack Drafting
+
+Generate a complete first-draft pitch pack from a simple idea file:
+
+```bash
+# Create an idea file
+echo "A lighthouse keeper races against a storm to repair signal beacons before a ship crashes" > idea.md
+
+# Generate a complete pack (requires ANTHROPIC_API_KEY or OPENAI_API_KEY)
+slicefoundry draft idea.md --output ./my_pack/
+
+# Preview prompts without API calls
+slicefoundry draft idea.md --dry-run
+
+# Use a specific model
+slicefoundry draft idea.md --model claude-sonnet-4-20250514
+```
+
+### AI-Powered Review
+
+Get intelligent feedback beyond rule-based scoring:
+
+```bash
+# Get comprehensive review
+slicefoundry review docs/pitches/my_game
+
+# Save review to file
+slicefoundry review docs/pitches/my_game --output feedback.md
+```
+
+### Granular Scoring with Line-Level Feedback
+
+The new scorer provides specific, actionable feedback:
+
+```bash
+slicefoundry score docs/pitches/my_game
+```
+
+Output:
+```
+╭─────────────────── SliceFoundry Score: my_game ────────────────────╮
+│ Total Score: 78/100  PASS                                          │
+╰────────────────────────────────────────────────────────────────────╯
+ Category              Score                  Issues
+ Clarity               22/25  ████████░░           2
+ Completeness          18/20  ████████░░           1
+ Consistency           14/20  ██████░░░░           2
+ Buildability          16/20  ████████░░           1
+ Playtestability        8/15  ████░░░░░            3
+
+Feedback (9 items)
+
+ ⚠ PITCH_ONE_PAGER.md:42 [clarity-hook-too-long]
+   Hook is 35 words (max 30)
+   → Condense to a single punchy sentence under 30 words
+
+ ✗ SLICE_SPEC.md:18 [consistency-forbidden-mechanic]
+   Forbidden mechanic 'crafting' found
+   → Remove or move to 'Out of Scope' section
+```
+
+### Score History Tracking
+
+Track improvement over time:
+
+```bash
+# View all packs and their latest scores
+slicefoundry history
+
+# View history for a specific pack
+slicefoundry history docs/pitches/my_game
+
+# Show trend chart
+slicefoundry history docs/pitches/my_game --trend
+```
+
+### PPTX Pitch Deck Export
+
+Generate investor-ready slide decks:
+
+```bash
+# Generate with default theme
+slicefoundry deck docs/pitches/my_game
+
+# Choose a theme
+slicefoundry deck docs/pitches/my_game --theme bold
+
+# Custom output path
+slicefoundry deck docs/pitches/my_game --output pitch.pptx
+```
+
+Available themes: `minimal`, `bold`, `corporate`
+
+### Watch Mode
+
+Auto-validate on file changes:
+
+```bash
+# Watch and validate
+slicefoundry watch docs/pitches/my_game
+
+# Watch and re-score (slower, more detailed)
+slicefoundry watch docs/pitches/my_game --score
+```
+
+### GitHub Actions CI/CD
+
+Add to your repository for automatic validation on PRs:
+
+```yaml
+# .github/workflows/validate-pitch-pack.yml
+name: Validate Pitch Pack
+on:
+  pull_request:
+    paths:
+      - 'docs/pitches/**'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -e .
+      - run: slicefoundry score docs/pitches/my_game --threshold 70
+```
+
 ## What is a Pitch Pack?
 
-A pitch pack is a complete set of documentation for a 10-15 minute vertical slice prototype. It includes:
+A pitch pack is a complete set of documentation for a 10-15 minute vertical slice prototype:
 
 | File | Purpose |
 |------|---------|
@@ -50,19 +195,71 @@ A pitch pack is a complete set of documentation for a 10-15 minute vertical slic
 | `ACT1_LEVEL_GRAPH.md` | Level design with locations and topology |
 | `BUILD_TICKETS.md` | 5-phase implementation plan with DoD |
 | `PLAYTEST_SCRIPT.md` | Step-by-step 10-15 min playtest procedure |
-| `PRESENTATION_BRIEF.md` | Talk tracks for stakeholder presentations |
+| `PRESENTATION_BRIEF.md` | Talk tracks for stakeholder presentations (optional) |
+| `ASSET_MANIFEST.yml` | Visual asset specifications (optional) |
+| `DIALOGUE.yml` | Character voice and dialogue specs (optional) |
 
-Optional files for asset generation:
-- `ASSET_MANIFEST.yml` - Visual asset specifications
-- `DIALOGUE.yml` - Character voice and dialogue specs
+## CLI Commands
 
-## Schema
+| Command | Description |
+|---------|-------------|
+| `slicefoundry serve` | Start the web UI at http://127.0.0.1:8000 |
+| `slicefoundry validate <pack>` | Validate a pitch pack structure |
+| `slicefoundry score <pack>` | Score a pack with line-level feedback |
+| `slicefoundry render <pack>` | Render to HTML/PDF |
+| `slicefoundry export <pack>` | Export for NotebookLM |
+| `slicefoundry deck <pack>` | Export as PPTX pitch deck |
+| `slicefoundry new <codename>` | Create a new pack from template |
+| `slicefoundry prompt <idea>` | Generate prompts from an idea file |
+| `slicefoundry draft <idea>` | Generate pack from idea using LLM |
+| `slicefoundry review <pack>` | Get LLM feedback on a pack |
+| `slicefoundry history [pack]` | View scoring history |
+| `slicefoundry watch <pack>` | Watch mode with auto-validation |
+| `slicefoundry test` | Run regression tests |
 
-See [docs/SCHEMA.md](docs/SCHEMA.md) for the complete schema definition including:
-- Required sections for each file
-- Field constraints and validation rules
-- Scoring rubric (0-100 across 5 dimensions)
-- Forbidden mechanics list
+### Score Command Options
+
+```bash
+slicefoundry score <pack> [options]
+
+Options:
+  --threshold, -t INT   Pass threshold (default: 70)
+  --json, -j            Output as JSON
+  --quiet, -q           Only output the score number
+  --brief, -b           Hide detailed feedback
+  --no-history          Don't record to history database
+```
+
+### Draft Command Options
+
+```bash
+slicefoundry draft <idea> [options]
+
+Options:
+  --output, -o PATH     Output directory
+  --model MODEL         LLM model (default: claude-sonnet-4-20250514)
+  --dry-run             Preview prompts without API calls
+  --no-confirm          Skip cost confirmation prompt
+  --force, -f           Overwrite existing output
+```
+
+## Scoring System
+
+### Categories (Configurable Weights)
+
+| Category | Default Weight | What It Measures |
+|----------|----------------|------------------|
+| Clarity | 25% | Hook clarity, goal definition, boundaries |
+| Completeness | 20% | All required sections present with substance |
+| Consistency | 20% | No contradictions across files |
+| Buildability | 20% | Tickets actionable, estimates present |
+| Playtestability | 15% | Script runnable, success metrics defined |
+
+### Feedback Severity Levels
+
+- **Error** (✗): Must fix before implementation
+- **Warning** (⚠): Should fix for quality
+- **Suggestion** (○): Nice to have improvements
 
 ### Forbidden Mechanics
 
@@ -73,154 +270,52 @@ These are **strictly forbidden** in any pitch pack:
 - Skill tree / skill points
 - Multiplayer / co-op
 
-### Scoring Dimensions
+## Configuration
 
-Each pack is scored across 5 dimensions (0-20 points each):
+Create `slicefoundry.toml` in your project root:
 
-1. **Slice Clarity** - Hook, goal, and boundary definition
-2. **Core Loop Integrity** - Tight, repeatable, single pressure/progress
-3. **Implementability** - Clear tickets, DoD, location count
-4. **Scope Discipline** - No forbidden mechanics, explicit guardrails
-5. **Playtestability** - Runnable script, specific steps, measurable outcomes
+```toml
+[llm]
+provider = "anthropic"           # or "openai"
+model = "claude-sonnet-4-20250514"
+max_tokens = 4096
 
-**Pass threshold:** 70/100 (configurable)
+[scoring]
+weights = { clarity = 25, completeness = 20, consistency = 20, buildability = 20, playtestability = 15 }
 
-## CLI Commands
-
-After installing with `pip install -e .`, use the `slicefoundry` command:
-
-| Command | Description |
-|---------|-------------|
-| `slicefoundry serve` | Start the web UI at http://127.0.0.1:8000 |
-| `slicefoundry validate <pack>` | Validate a pitch pack |
-| `slicefoundry score <pack>` | Score a pack (0-100) |
-| `slicefoundry render <pack>` | Render to HTML/PDF |
-| `slicefoundry export <pack>` | Export for NotebookLM |
-| `slicefoundry new <codename>` | Create a new pack from template |
-| `slicefoundry prompt <idea>` | Generate prompts from an idea file |
-| `slicefoundry test` | Run regression tests |
-
-### Web UI
-
-Start the SliceFoundry Studio web interface:
-
-```bash
-slicefoundry serve                    # Default: http://127.0.0.1:8000
-slicefoundry serve --port 3000        # Custom port
-slicefoundry serve --reload           # Auto-reload for development
+[export.deck]
+theme = "minimal"
+include_appendix = true
 ```
 
-## Tools (Direct Python)
+## Python API
 
-### Generate Prompt Bundles
+```python
+from slicefoundry import score_pack, PitchPack
 
-Generate LLM prompts from an idea file:
+# Load and score a pack
+report = score_pack("./my-game-pack")
+print(f"Score: {report.total_score}/100")
+print(f"Passed: {report.passed}")
 
-```bash
-# From idea file
-python tools/fill_prompt_bundle.py examples/ideas/lighthouse_keeper.txt
+# View feedback
+for feedback in report.feedback:
+    print(f"{feedback.file}:{feedback.line} [{feedback.severity}]")
+    print(f"  {feedback.message}")
+    if feedback.fix_hint:
+        print(f"  → {feedback.fix_hint}")
 
-# With constraints
-python tools/fill_prompt_bundle.py my_idea.txt \
-  --platform "PC" \
-  --camera "First-person" \
-  --vibe "tense" \
-  --session-length "10 minutes"
-
-# From stdin
-echo "A delivery driver racing a storm" | python tools/fill_prompt_bundle.py
+# Access breakdown
+for category, cat_score in report.breakdown.items():
+    print(f"{category.value}: {cat_score.score}/{cat_score.max_score}")
 ```
 
-Output: `bundles/prompts/<slug>/` containing prompts for each document.
+## Environment Variables
 
-### Validate Packs
-
-```bash
-python tools/validate_pitch_pack.py docs/pitches/my_game
-
-# Checks:
-# - All required files exist
-# - No TODO markers in content
-# - No forbidden keywords outside allowed contexts
-# - Optional files validated if present
-```
-
-### Score Packs
-
-```bash
-# Basic scoring (fails below 70)
-python tools/score_pitch_pack.py docs/pitches/my_game
-
-# Custom threshold
-python tools/score_pitch_pack.py docs/pitches/my_game --threshold 80
-
-# JSON output
-python tools/score_pitch_pack.py docs/pitches/my_game --json
-
-# Quiet mode (just the score)
-python tools/score_pitch_pack.py docs/pitches/my_game --quiet
-```
-
-### Render to HTML
-
-```bash
-python tools/render_pack.py docs/pitches/my_game
-
-# Output: exports/my_game/PACK_RENDER.html
-# If pandoc available: exports/my_game/PACK_RENDER.pdf
-```
-
-### Run Regression Tests
-
-```bash
-python tools/run_regression.py
-
-# Tests:
-# - Template validation
-# - Example pack validation
-# - Example pack scoring (threshold 70)
-# - Render and export for each pack
-```
-
-## NotebookLM Presenter Mode
-
-Export your pitch pack for use with Google NotebookLM to generate presentations, audio overviews, and more.
-
-### Export Bundle
-
-```bash
-python tools/export_notebooklm_bundle.py docs/pitches/my_game
-
-# Output: exports/my_game/notebooklm_bundle/
-```
-
-### Bundle Contents
-
-| File | Purpose |
-|------|---------|
-| `PACK_RENDER.html` | Complete pack as single HTML |
-| `PACK_RENDER.pdf` | PDF version (if pandoc available) |
-| `PRESENTATION_BRIEF.md` | Talk tracks and presentation notes |
-| `ASSET_MANIFEST.yml` | Visual asset specs (if included) |
-| `DIALOGUE.yml` | Character/dialogue specs (if included) |
-| `START_HERE_NOTEBOOKLM.md` | Usage instructions |
-| `NOTEBOOKLM_STUDIO_PROMPTS.txt` | Ready-to-use prompts |
-
-### Using with NotebookLM
-
-1. Go to [NotebookLM](https://notebooklm.google.com/)
-2. Create a new notebook
-3. Upload `PACK_RENDER.html` and `PRESENTATION_BRIEF.md` as sources
-4. Copy prompts from `NOTEBOOKLM_STUDIO_PROMPTS.txt`
-5. Generate: slide decks, audio overviews, video scripts, mind maps
-
-### Included Prompts
-
-- **Slide Deck**: 10-12 slide presentation for stakeholders
-- **Video Overview**: 2-4 minute script for team syncs
-- **Audio Overview**: 6-12 minute deep-dive conversation
-- **Mind Map**: Visual breakdown of pack structure
-- **Executive Summary**: One-page summary for busy stakeholders
+| Variable | Purpose |
+|----------|---------|
+| `ANTHROPIC_API_KEY` | API key for Claude (draft/review commands) |
+| `OPENAI_API_KEY` | API key for GPT models (alternative) |
 
 ## Examples
 
@@ -238,72 +333,35 @@ python tools/export_notebooklm_bundle.py docs/pitches/my_game
 
 ### Gold Packs
 
-Complete example packs in `examples/packs/`:
-- `lighthouse_keeper/` - Full pack scoring 90+
-- `arctic_rescue/` - Full pack scoring 90+
-
-## Pre-commit Checks
-
-```bash
-# Run all checks
-python tools/pre_commit_check.py
-
-# Quick mode (skip scoring)
-python tools/pre_commit_check.py --quick
-
-# Install as git hook
-cp tools/pre_commit_check.py .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
-```
+Complete example packs scoring 90+ in `examples/packs/`:
+- `lighthouse_keeper/`
+- `arctic_rescue/`
 
 ## Directory Structure
 
 ```
 SliceFoundry/
-├── docs/
-│   ├── SCHEMA.md                 # Schema definition and rubric
-│   └── pitches/
-│       ├── _TEMPLATE/            # Template files
-│       ├── floodrun_01/          # Example pack
-│       └── moonrun_01/           # WIP pack
-├── examples/
-│   ├── ideas/                    # 8 idea input files
-│   └── packs/                    # 2 gold standard packs
-├── bundles/
-│   └── prompts/                  # Generated prompt bundles
-├── exports/                      # Rendered packs and bundles
-└── tools/
-    ├── new_pitch_pack.ps1        # Create new pack from template
-    ├── validate_pitch_pack.py    # Validate pack structure
-    ├── score_pitch_pack.py       # Score pack 0-100
-    ├── fill_prompt_bundle.py     # Generate LLM prompts
-    ├── render_pack.py            # Render to HTML/PDF
-    ├── export_notebooklm_bundle.py # Export for NotebookLM
-    ├── run_regression.py         # Run test suite
-    └── pre_commit_check.py       # Pre-commit validation
-```
-
-## Line Endings
-
-This repository enforces LF line endings for all text files. The `.gitattributes` file handles this automatically.
-
-If you see CRLF warnings after cloning on Windows, run:
-```bash
-git add --renormalize .
+├── slicefoundry/
+│   ├── cli.py              # Main CLI
+│   ├── types.py            # Pydantic models
+│   ├── config.py           # Configuration
+│   ├── console.py          # Rich output
+│   ├── history.py          # Score tracking
+│   ├── scoring/            # Scoring engine
+│   ├── llm/                # LLM integration
+│   └── export/             # Export formats
+├── studio/                 # Web UI (FastAPI)
+├── tools/                  # Standalone tools
+├── docs/pitches/           # Pitch pack storage
+├── examples/               # Example packs and ideas
+└── .github/workflows/      # CI/CD
 ```
 
 ## Requirements
 
 - Python 3.8+
 - Optional: pandoc (for PDF export)
-
-Install dependencies:
-
-```bash
-pip install -e .
-```
-
-This installs the `slicefoundry` command and all required packages (FastAPI, Uvicorn, Jinja2).
+- Optional: ANTHROPIC_API_KEY or OPENAI_API_KEY (for LLM features)
 
 ## License
 

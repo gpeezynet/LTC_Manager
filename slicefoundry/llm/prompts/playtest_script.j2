@@ -1,0 +1,112 @@
+# Task: Generate PLAYTEST_SCRIPT.md
+
+Based on the game specifications, create a playtest procedure.
+
+## Game Idea
+{{ idea }}
+
+## Slice Specification Summary
+{{ slice_summary }}
+
+## Level Graph Summary
+{{ level_summary }}
+
+## Required Sections
+
+Generate a complete markdown document with these exact sections:
+
+### ## Setup
+Describe the initial state for the playtest:
+- Starting location and player state
+- Initial meter values (pressure system, progress metric)
+- Any tutorial/intro state
+- Test environment requirements (build version, hardware)
+
+Example:
+```
+- Build: Development build v0.1.0
+- Start Location: L01_LighthouseDoor
+- Storm Timer: 12:00 (full time)
+- Beacons Repaired: 0/3
+- Tutorial: Enabled (first-time player)
+- Controller: Keyboard+Mouse or Gamepad
+```
+
+### ## Step-by-step Run
+A numbered sequence of steps to guide the playtest. Must have at least 5 steps.
+
+Each step should include:
+- What to do
+- What to observe/verify
+- Approximate time
+
+Example:
+```
+1. **[0:00-0:30] Tutorial & Controls**
+   - Complete movement tutorial at lighthouse
+   - Verify: Control prompts appear and dismiss correctly
+   - Note: Any confusion with controls?
+
+2. **[0:30-2:00] Navigate to Beacon 1**
+   - Exit lighthouse and follow cliff path to L03
+   - Verify: Path is clear, wind effects visible
+   - Note: Any navigation confusion? Falls?
+
+3. **[2:00-4:00] Complete Beacon 1 Puzzle**
+   - Interact with beacon, solve repair puzzle
+   - Verify: Puzzle UI appears, feedback on completion
+   - Note: Puzzle clarity? Time to solve?
+
+... (continue with remaining steps)
+```
+
+### ## Expected Outcomes
+Bullet list of what success looks like:
+- Key metrics to hit
+- Player experience goals
+- Technical requirements
+
+Example:
+```
+- Complete playthrough in 10-15 minutes
+- All three beacons repairable
+- No blocking bugs encountered
+- Player understands objective within 30 seconds
+- Pressure system creates tension but doesn't feel unfair
+- Progress feels measurable throughout
+```
+
+### ## Bug Buckets
+Define severity categories for issues found:
+
+**Blocker**
+- Issues that prevent completion
+- Crashes, infinite loops, stuck states
+
+**Major**
+- Significantly impacts experience
+- Confusing mechanics, unfair difficulty, broken feedback
+
+**Minor**
+- Polish issues
+- Visual glitches, minor audio problems, typos
+
+Example:
+```
+**Blocker**
+- Game crash or freeze
+- Player permanently stuck (no way to continue or restart)
+- Beacon puzzle unsolvable
+
+**Major**
+- Player falls through geometry
+- Timer doesn't display correctly
+- Unclear what to do next (>60 seconds confusion)
+
+**Minor**
+- Visual pop-in on location transitions
+- Audio levels inconsistent
+- Placeholder art too distracting
+```
+
+Generate the complete PLAYTEST_SCRIPT.md now. The step-by-step run should be comprehensive enough that anyone can follow it.

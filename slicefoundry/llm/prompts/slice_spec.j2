@@ -1,0 +1,62 @@
+# Task: Generate SLICE_SPEC.md
+
+Based on the game idea and pitch, create a vertical slice specification.
+
+## Game Idea
+{{ idea }}
+
+## Pitch Summary (from PITCH_ONE_PAGER.md)
+{{ pitch_summary }}
+
+## Required Sections
+
+Generate a complete markdown document with these exact sections:
+
+### ## Slice Goal
+- 1-2 sentences stating what this prototype proves
+- Focus on the core question the slice answers
+- Example: "Prove that weather-based navigation tension creates compelling moment-to-moment decisions."
+
+### ## Start / End
+- Must have explicit "- Start:" and "- End:" lines
+- Specify exact location/state for each
+- Example:
+  - Start: Player at lighthouse door, storm intensifying, ship visible on horizon
+  - End: Final beacon repaired OR player fails (washed away, time expires, ship crashes)
+
+### ## Objectives (Player-facing)
+- Clear goal statement the player understands
+- Written as the player would see it in-game
+- Example: "Repair all three signal beacons before the ship reaches the rocks"
+
+### ## Pressure System (one)
+- Exactly ONE pressure mechanic - not multiple!
+- Describe what creates urgency
+- Example: "Storm timer: 12-minute countdown displayed as ship distance. Storm intensifies every 4 minutes, making paths more dangerous."
+
+### ## Progress Metric (one)
+- Exactly ONE countable progress indicator
+- How does player know they're advancing?
+- Example: "Beacons Repaired: 0/3 displayed in corner. Each beacon lights up on the horizon when complete."
+
+### ## Fail States
+- List all ways the player can fail
+- At least one explicit failure condition
+- Example:
+  - Timer expires (ship crashes)
+  - Player washed off cliffs 3 times (exhaustion)
+  - Fail beacon repair puzzle (beacon destroyed)
+
+### ## In / Out of Scope
+Include two subsections:
+
+#### ### In
+- What IS included in this slice
+- Be specific about features
+
+#### ### Out
+- What is explicitly NOT included
+- MUST list: No open world, no economy/currency, no crafting, no skill trees, no multiplayer
+- Add slice-specific exclusions
+
+Generate the complete SLICE_SPEC.md now. Use the exact section headers shown above.
