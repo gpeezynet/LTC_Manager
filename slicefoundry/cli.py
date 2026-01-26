@@ -382,11 +382,32 @@ def cmd_history(args: argparse.Namespace) -> int:
         print_score_trend,
         print_pack_list,
         print_info,
+        print_success,
+        print_warning,
+        confirm,
     )
     from .history import get_history_db
 
     ensure_data_dir()
     db = get_history_db()
+
+    # Handle --clear flag
+    if args.clear:
+        if args.pack:
+            pack_path = Path(args.pack).resolve()
+            if confirm(f"Clear all history for {pack_path.name}?", default=False):
+                deleted = db.clear_history(str(pack_path))
+                print_success(f"Cleared {deleted} history entries for {pack_path.name}")
+            else:
+                print_info("Cancelled")
+        else:
+            print_warning("This will delete ALL scoring history!")
+            if confirm("Are you sure you want to clear all history?", default=False):
+                deleted = db.clear_history()
+                print_success(f"Cleared {deleted} history entries")
+            else:
+                print_info("Cancelled")
+        return 0
 
     if args.pack:
         pack_path = Path(args.pack).resolve()
@@ -413,7 +434,7 @@ def cmd_history(args: argparse.Namespace) -> int:
         # Show statistics
         stats = db.get_statistics()
         print_info(f"\nTotal scores: {stats['total_entries']} across {stats['unique_packs']} packs")
-        print_info(f"Average score: {stats['avg_score']} | Pass rate: {stats['pass_rate']}%")
+        print_info(f"Average score: {stats['avg_score']} | Min: {stats['min_score']} | Max: {stats['max_score']} | Pass rate: {stats['pass_rate']}%")
 
     return 0
 
@@ -595,6 +616,7 @@ Examples:
     history_parser.add_argument("pack", nargs="?", help="Path to a specific pack (optional)")
     history_parser.add_argument("--limit", "-n", type=int, help="Number of entries to show")
     history_parser.add_argument("--trend", action="store_true", help="Show score trend chart")
+    history_parser.add_argument("--clear", action="store_true", help="Clear history (for specific pack or all)")
     history_parser.set_defaults(func=cmd_history)
 
     # watch command
