@@ -25,3 +25,11 @@ build/
 # OS
 .DS_Store
 Thumbs.db
+
+node_modules/
+.next/
+.cache/
+.turbo/
+.env.local
+.env.*.local
+*.log
